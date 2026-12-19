@@ -1,6 +1,6 @@
 # Duplicate Listing Finder
 
-A minimal, high-precision duplicate listing detection service for e-commerce marketplaces. It preprocesses messy seller listings into a structured canonical schema, enforces hard attribute conflict guardrails so downstream matchers (or AI adjudicators) cannot confidently merge distinct near-miss products, outputs `groups.csv`, and reports calibrated certainty metrics.
+A minimal, high-precision duplicate listing detection service for e-commerce marketplaces. It preprocesses messy seller listings into a structured canonical schema, enforces hard attribute conflict guardrails so downstream matchers (or AI adjudicators) cannot confidently merge distinct near-miss products, outputs `groups.csv`, and reports calibrated certainty metrics. 
 
 ---
 
