@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duplicate Listing Finder — 500-Listing Dataset Explorer</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f9;
+      --border: #dce3ec;
+      --text: #0f172a;
+      --muted: #526077;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --green: #0f766e;
+      --green-bg: #e6f7f4;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 24px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      margin: 2px 0 0;
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+
+    main {
+      max-width: 1220px;
+      margin: 20px auto 48px;
+      padding: 0 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi .label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 1.28rem; font-weight: 700; margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .toolbar input { flex: 1 1 240px; min-width: 200px; }
+    .toolbar select { min-width: 165px; }
+    input:focus, select:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--primary);
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-alt); }
+
+    .error-msg {
+      padding: 10px 12px;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    tr.group-row { cursor: pointer; }
+    tr.group-row:hover { background: #f8fafc; }
+    tr.member-drawer { background: #f8fafc; }
+
+    .member-list {
+      margin: 4px 0;
+      padding-left: 18px;
+      font-size: 0.81rem;
+    }
+    .member-list li { margin-bottom: 5px; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      margin-right: 4px;
+      margin-top: 2px;
+    }
+    .pill-high { background: var(--green-bg); color: var(--green); border-color: #99f6e4; }
+    .pill-med { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .pill-low { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+
+    .empty-cell {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Duplicate Listing Finder — 500-Listing Dataset Explorer</h1>
+        <p>Order-safe canonical preprocessing &bull; Hard-veto guardrails &bull; Calibrated certainty</p>
+      </div>
+      <div class="badge" id="status-badge">Loading 500 listings...</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="error-msg" id="ds-error"></div>
+    <div class="kpi-grid" id="ds-kpis"></div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="ds-search" type="search" placeholder="Search group ID, title, model, seller, spec..." />
+        <select id="ds-filter" aria-label="Filter groups">
+          <option value="all">All Groups</option>
+          <option value="multi">Multi-Listing (&gt;1)</option>
+          <option value="single">Singletons (1)</option>
+          <option value="color_alias">Color Alias Unified</option>
+          <option value="typo">Typo Corrected</option>
+          <option value="flagged">Flagged (&lt;0.90)</option>
+        </select>
+        <select id="ds-brand" aria-label="Filter by brand">
+          <option value="all">All Brands</option>
+        </select>
+        <select id="ds-category" aria-label="Filter by category">
+          <option value="all">All Categories</option>
+        </select>
+        <button class="btn btn-secondary" id="ds-expand-btn" type="button">Expand All</button>
+        <button class="btn" id="ds-rerun-btn" type="button">Re-run Fresh Benchmark</button>
+        <a class="btn btn-secondary" href="/api/match?format=csv" download="groups.csv">Download groups.csv</a>
+      </div>
+
+      <div id="ds-meta" style="font-size:0.81rem; color:var(--muted); margin-bottom:10px;">
+        Loading dataset...
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Size</th>
+              <th>Canonical Product</th>
+              <th>Specs &amp; Color</th>
+              <th>Lowest Price &amp; Seller</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="ds-tbody">
+            <tr><td colspan="6" class="empty-cell">Loading groups...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let datasetCache = null;
+    let expandAll = false;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function confClass(c) {
+      if (c >= 0.90) return "pill-high";
+      if (c >= 0.75) return "pill-med";
+      return "pill-low";
+    }
+
+    function renderKpis(summary, timing, cached) {
+      const kpis = [
+        ["Total Listings", summary.total_listings],
+        ["Distinct Products", summary.distinct_products],
+        ["Duplicate Groups (>1)", `${summary.multi_listing_groups} (${summary.listings_in_duplicate_groups} rows)`],
+        ["Singletons", summary.singleton_groups],
+        ["Weighted Certainty", `${(summary.weighted_confidence * 100).toFixed(2)}%`],
+        ["Price Anomalies", summary.price_anomaly_groups],
+        ["Self-Conflicts", summary.self_conflict_listings],
+        ["Pipeline Latency", `${timing.total_ms} ms${cached ? " (cached)" : ""}`],
+      ];
+      document.getElementById("ds-kpis").innerHTML = kpis
+        .map(([l, v]) => `<div class="kpi"><div class="label">${esc(l)}</div><div class="val">${esc(v)}</div></div>`)
+        .join("");
+    }
+
+    function renderGroupRows(groups) {
+      const tbody = document.getElementById("ds-tbody");
+      tbody.innerHTML = "";
+
+      if (!groups.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">No groups match the current search or filter.</td></tr>`;
+        return;
+      }
+
+      groups.forEach((g) => {
+        const c = g.canonical;
+        const specsStr = Object.entries(c.specs || {}).map(([k, v]) => `${k}:${v}`).join(", ");
+        const titleParts = [
+          c.brand,
+          c.product_type,
+          ...(c.model_tokens || []),
+          ...(c.qualifiers || []),
+        ].filter(Boolean).join(" ");
+        const extraBadges = [
+          c.condition === "renewed" ? `<span class="pill pill-med">renewed</span>` : "",
+          c.pack_qty > 1 ? `<span class="pill">pack ${c.pack_qty}</span>` : "",
+          c.compatible_target ? `<span class="pill">for ${esc(c.compatible_target)}</span>` : "",
+        ].join("");
+
+        const bestSellerText = (g.best_sellers || []).join(", ") || "—";
+        const priceRangeHtml = g.price_max !== g.price_min
+          ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">Range: ₹${g.price_min} – ₹${g.price_max} (${g.price_ratio}×)</div>`
+          : "";
+
+        const tr = document.createElement("tr");
+        tr.className = "group-row";
+        tr.innerHTML = `
+          <td><strong>${esc(g.group_id)}</strong><br><span style="font-size:0.74rem;color:var(--muted)">${esc(g.match_tier)}</span></td>
+          <td>${g.size}</td>
+          <td><div><strong>${esc(titleParts || c.category)}</strong></div><div style="margin-top:3px;">${extraBadges}</div></td>
+          <td>${esc(specsStr || "—")}${c.color ? `<br><span class="pill">${esc(c.color)}</span>` : ""}</td>
+          <td>
+            <div><strong>₹${g.price_min}</strong> &bull; <span class="pill pill-high">${esc(bestSellerText)}</span></div>
+            ${priceRangeHtml}
+          </td>
+          <td>
+            <span class="pill ${confClass(g.confidence)}">${(g.confidence * 100).toFixed(0)}%</span>
+            ${(g.notes || []).map((n) => `<div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${esc(n)}</div>`).join("")}
+          </td>
+        `;
+
+        const drawer = document.createElement("tr");
+        drawer.className = "member-drawer";
+        drawer.style.display = expandAll ? "table-row" : "none";
+        const memberLis = g.members.map((m) => {
+          const flags = [...(m.conflicts || []), ...(m.normalizations || [])]
+            .map((f) => `<span class="pill">${esc(f)}</span>`)
+            .join("");
+          const bestTag = m.is_lowest ? `<span class="pill pill-high">Lowest Price</span>` : "";
+          return `<li>${bestTag}<strong>₹${m.price}</strong> &bull; <strong>${esc(m.seller)}</strong> (${esc(m.id)}) &mdash; ${esc(m.raw_title)}${m.raw_details ? ` <em>(${esc(m.raw_details)})</em>` : ""} ${flags}</li>`;
+        }).join("");
+        drawer.innerHTML = `<td colspan="6"><ul class="member-list">${memberLis}</ul></td>`;
+
+        tr.addEventListener("click", () => {
+          drawer.style.display = drawer.style.display === "none" ? "table-row" : "none";
+        });
+
+        tbody.appendChild(tr);
+        tbody.appendChild(drawer);
+      });
+    }
+
+    function applyDatasetFilters() {
+      if (!datasetCache) {
+        loadDataset(false);
+        return;
+      }
+      const q = document.getElementById("ds-search").value.trim().toLowerCase();
+      const filter = document.getElementById("ds-filter").value;
+      const brand = document.getElementById("ds-brand").value;
+      const category = document.getElementById("ds-category").value;
+
+      const filtered = datasetCache.groups.filter((g) => {
+        if (brand !== "all" && g.canonical.brand !== brand) return false;
+        if (category !== "all" && g.canonical.category !== category) return false;
+        if (filter === "multi" && g.size <= 1) return false;
+        if (filter === "single" && g.size !== 1) return false;
+        if (filter === "color_alias" && !(g.notes || []).includes("color_alias_unified")) return false;
+        if (filter === "typo" && !(g.notes || []).includes("typo_corrected")) return false;
+        if (filter === "flagged" && g.confidence >= 0.90) return false;
+        if (q) {
+          const hay = [
+            g.group_id,
+            g.canonical.brand,
+            g.canonical.category,
+            g.canonical.product_type,
+            ...(g.canonical.model_tokens || []),
+            ...(g.canonical.qualifiers || []),
+            g.canonical.color,
+            g.canonical.condition,
+            g.canonical.compatible_target,
+            ...Object.values(g.canonical.specs || {}),
+            ...g.members.flatMap((m) => [m.id, m.seller, m.raw_title, m.raw_details]),
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("ds-meta").textContent =
+        `Showing ${filtered.length} of ${datasetCache.groups.length} groups (click any row to expand member listings). ` +
+        `Timing: preprocess ${datasetCache.timing.preprocess_ms} ms, match ${datasetCache.timing.match_ms} ms, eval ${datasetCache.timing.eval_ms} ms.`;
+      renderGroupRows(filtered);
+    }
+
+    async function loadDataset(fresh) {
+      const errEl = document.getElementById("ds-error");
+      errEl.style.display = "none";
+      document.getElementById("status-badge").textContent = "Loading 500 listings...";
+
+      try {
+        const res = await fetch(`/api/match${fresh ? "?fresh=1" : ""}`);
+        if (!res.ok) {
+          throw new Error(`Server returned HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        datasetCache = data;
+
+        const brandSel = document.getElementById("ds-brand");
+        const prevBrand = brandSel.value;
+        const brands = [...new Set(data.groups.map((g) => g.canonical.brand))].sort();
+        brandSel.innerHTML = `<option value="all">All Brands (${brands.length})</option>` +
+          brands.map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+        if (brands.includes(prevBrand)) brandSel.value = prevBrand;
+
+        const catSel = document.getElementById("ds-category");
+        const prevCat = catSel.value;
+        const cats = [...new Set(data.groups.map((g) => g.canonical.category))].sort();
+        catSel.innerHTML = `<option value="all">All Categories (${cats.length})</option>` +
+          cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        if (cats.includes(prevCat)) catSel.value = prevCat;
+
+        renderKpis(data.summary, data.timing, data.cached);
+        applyDatasetFilters();
+        document.getElementById("status-badge").textContent =
+          `${data.summary.distinct_products} products (${data.timing.total_ms} ms)`;
+      } catch (err) {
+        document.getElementById("status-badge").textContent = "Connection error";
+        errEl.textContent = `Could not load dataset from /api/match (${err.message}). Make sure python3 app.py is running.`;
+        errEl.style.display = "block";
+        document.getElementById("ds-tbody").innerHTML =
+          `<tr><td colspan="6" class="empty-cell">Failed to load data. Start server with <code>python3 app.py</code> and refresh.</td></tr>`;
+      }
+    }
+
+    document.getElementById("ds-rerun-btn").addEventListener("click", () => loadDataset(true));
+    document.getElementById("ds-search").addEventListener("input", applyDatasetFilters);
+    document.getElementById("ds-filter").addEventListener("change", applyDatasetFilters);
+    document.getElementById("ds-brand").addEventListener("change", applyDatasetFilters);
+    document.getElementById("ds-category").addEventListener("change", applyDatasetFilters);
+    document.getElementById("ds-expand-btn").addEventListener("click", () => {
+      expandAll = !expandAll;
+      document.getElementById("ds-expand-btn").textContent = expandAll ? "Collapse All" : "Expand All";
+      applyDatasetFilters();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => loadDataset(false));
+  </script>
+</body>
+</html>
